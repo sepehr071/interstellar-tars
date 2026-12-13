@@ -96,13 +96,13 @@ const develop=`
     gl_FragColor=vec4(c,1.);
   }`
 
-export function shutter(renderer){
+export function shutter(renderer,touch){
   const gl=renderer.getContext()
   const hdr=renderer.extensions.has('EXT_color_buffer_float')
   const type=hdr?T.HalfFloatType:T.UnsignedByteType
   const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,hdr?gl.RGBA16F:gl.RGBA8,gl.SAMPLES)
   const target=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1),
-    samples:samples.find(n=>n<=(devicePixelRatio>1.3?2:4))||0})
+    samples:touch?0:samples.find(n=>n<=(devicePixelRatio>1.3?2:4))||0})
   const bloom=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,
     minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true})
   const size=new T.Vector2(),eye=new T.Camera()

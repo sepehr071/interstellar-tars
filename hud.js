@@ -11,6 +11,8 @@ const pct=x=>(100*clamp(x,0,1)).toFixed(2)+'%'
 const round=n=>Math.abs(n)<.05?'0.0':n.toFixed(1)
 const labels={KeyA:'A',KeyD:'D',KeyW:'W',KeyS:'S',KeyQ:'Q',KeyE:'E',ArrowUp:'↑',ArrowDown:'↓',Space:'Space'}
 const adjust='KeyA KeyD KeyW KeyS',rotate='KeyQ KeyE',throttle='ArrowUp ArrowDown'
+const rightThumb={[adjust]:'KeyW',[rotate]:'KeyE',[throttle]:'ArrowDown','KeyA KeyD':'KeyD',
+  'KeyW KeyS':'KeyS',[adjust+' '+throttle]:'ArrowUp','KeyA KeyD ArrowUp':'ArrowUp'}
 function panelData(s,cabin){
   const t=s.time,range=Math.round(s.feet)+' ft',rpm=round(s.rpm)+' RPM'
   switch(s.phase){
@@ -114,6 +116,7 @@ export function instruments(s,shot,options,keys){
     for(const button of controls){
       const code=button.dataset.key
       button.hidden=!active.includes(code)
+      button.classList.toggle('right-thumb',code===rightThumb[active])
       button.classList.toggle('suggested',code===key)
       button.classList.toggle('pressed',keys.has(code))
     }

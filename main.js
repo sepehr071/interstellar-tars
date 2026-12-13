@@ -7,7 +7,8 @@ const $=selector=>document.querySelector(selector)
 const canvas=$('canvas'),modal=$('dialog'),track=$('#scene')
 const keys=new Set(),views=['director','cockpit','exterior']
 const settings={view:'director',pilot:'MANUAL',cc:true,steady:matchMedia('(prefers-reduced-motion: reduce)').matches,look:{x:0,y:0}}
-const draw=director(canvas)
+const touch=matchMedia('(pointer:coarse)').matches
+const draw=director(canvas,touch)
 let s=mission(),mode='menu',save,clock=0,shot,attempts=0,begin=0,manualSeconds=0,totalSeconds=0
 let muted=false,preview=false,silent=false,playRequest=0
 const playing=()=>mode==='flight'||(mode==='menu'&&preview)
@@ -64,8 +65,15 @@ function sound(){
     syncButtons()
   }
 }
-function switchPilot(){
+const held=new Map()
+let drag=null
+function resetInput(){
   keys.clear()
+  held.clear()
+  drag=null
+}
+function switchPilot(){
+  resetInput()
   settings.pilot=settings.pilot==='CASE'?'MANUAL':'CASE'
   syncButtons()
 }
@@ -85,7 +93,7 @@ function fullscreen(){
 
 function screen(next){
   mode=next
-  keys.clear()
+  resetInput()
   if(modal.open)modal.close()
   const menu=next==='menu'
   document.body.classList.toggle('flying',!menu)
@@ -179,7 +187,7 @@ function update(dt){
   const auto=settings.pilot==='CASE'
   const previous=s.time
   advance(s,keys,dt,auto,point=>{
-    keys.clear()
+    resetInput()
     save=structuredClone(point)
   })
   if(!s.lesson){
@@ -189,27 +197,33 @@ function update(dt){
   if(s.result)debrief()
 }
 
-let drag=null
 canvas.onpointerdown=e=>{
-  if(mode!=='flight')return
+  if(mode!=='flight'||drag)return
   canvas.setPointerCapture(e.pointerId)
-  drag={x:e.clientX,y:e.clientY}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
 }
 canvas.onpointermove=e=>{
-  if(!drag)return
+  if(drag?.id!==e.pointerId)return
   settings.look.x=clamp((e.clientX-drag.x)/innerWidth,-.48,.48)
   settings.look.y=clamp((e.clientY-drag.y)/innerHeight,-.36,.36)
 }
-canvas.onlostpointercapture=()=>{drag=null}
-function press(code){
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+function press(code,id){
   if(mode!=='flight')return
   if(settings.pilot==='CASE')switchPilot()
+  held.set(id,code)
   keys.add(code)
+}
+function release(id){
+  const code=held.get(id)
+  if(!held.delete(id))return
+  for(const other of held.values())if(other===code)return
+  keys.delete(code)
 }
 for(const button of controls){
   const code=button.dataset.key
-  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);press(code)}
-  button.onlostpointercapture=()=>keys.delete(code)
+  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);press(code,e.pointerId)}
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>release(e.pointerId)
   button.oncontextmenu=e=>e.preventDefault()
 }
 $('#start').onclick=()=>start()
@@ -242,7 +256,7 @@ window.onkeydown=e=>{
   if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return
   if(mode==='flight'&&codes.has(e.code)){
     e.preventDefault()
-    if(!e.repeat)press(e.code)
+    if(!e.repeat)press(e.code,e.code)
     return
   }
   if(e.repeat)return
@@ -259,7 +273,7 @@ window.onkeydown=e=>{
     if(e.code==='KeyT')caption()
   }else if(e.code==='Enter'&&document.activeElement===document.body)start()
 }
-window.onkeyup=e=>keys.delete(e.code)
+window.onkeyup=e=>release(e.code)
 
 function render(){
   const menu=mode==='menu'
@@ -298,9 +312,13 @@ function animate(now){
     }else if(silent)update(dt)
     else if(!track.seeking)update(Math.max(0,track.currentTime-s.time))
   }
-  if(mode==='flight'||mode==='menu')render()
+  if(mode==='flight'||mode==='menu'&&(!touch||now-lastMenu>=32)){
+    if(mode==='menu')lastMenu=now
+    render()
+  }
   requestAnimationFrame(animate)
 }
+let lastMenu=0
 screen('menu')
 render()
 requestAnimationFrame(animate)

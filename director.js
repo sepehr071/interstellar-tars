@@ -52,13 +52,14 @@ function shotAt(s,view){
   return t<399.6?'fall':'horizon'
 }
 
-function lightRig(scene,wheel,ship){
+function lightRig(scene,wheel,ship,touch){
   const key=new T.DirectionalLight(0xffeed9,6.2),rim=new T.DirectionalLight(0xbdd9ff,1.8)
   const earth=new T.HemisphereLight(0x6a7281,0x94b6e2,.55)
   key.castShadow=true
   Object.assign(key.shadow.camera,{near:1,far:240})
   key.shadow.radius=1.1
-  key.shadow.mapSize.set(2048,2048)
+  const size=touch?1024:2048
+  key.shadow.mapSize.set(size,size)
   const beacon=new T.PointLight(0xb8deff,2.8,5)
   beacon.position.z=5.8
   wheel.add(beacon)
@@ -98,8 +99,8 @@ function lightRig(scene,wheel,ship){
   }
 }
 
-export function director(canvas){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+export function director(canvas,touch){
+  const renderer=new T.WebGLRenderer({canvas,antialias:!touch,powerPreference:'high-performance'})
   const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
   const software=!!info&&/SwiftShader|llvmpipe|Software Adapter/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
   renderer.autoClear=false
@@ -108,9 +109,9 @@ export function director(canvas){
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.13
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.04,600)
-  const stars=sky(scene,sun,software),wheel=station(),ship=shuttle(),lensFX=software?null:shutter(renderer)
+  const stars=sky(scene,sun,software),wheel=station(),ship=shuttle(),lensFX=software?null:shutter(renderer,touch)
   scene.add(wheel,ship)
-  const lights=lightRig(scene,wheel,ship),pose=rescue(scene,wheel,ship),inside=cockpit(),hatchCam=airlock()
+  const lights=lightRig(scene,wheel,ship,touch),pose=rescue(scene,wheel,ship),inside=cockpit(),hatchCam=airlock()
   // CPU rasterizers keep the same meshes, cameras and controls on a smaller buffer.
   if(software){
     scene.environment=null
@@ -121,7 +122,9 @@ export function director(canvas){
   }
   function resize(){
     camera.aspect=stars.aspect.value=innerWidth/innerHeight
-    const ratio=software?Math.min(1,512/Math.max(innerWidth,innerHeight)):Math.min(1.6,devicePixelRatio,2200/innerWidth)
+    const longest=Math.max(innerWidth,innerHeight)
+    const ratio=software?Math.min(1,512/longest):touch?Math.min(1.25,devicePixelRatio,1280/longest):
+      Math.min(1.6,devicePixelRatio,2200/innerWidth)
     renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio)
   }
   resize()
