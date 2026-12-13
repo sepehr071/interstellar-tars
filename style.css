@@ -170,4 +170,25 @@ body:not(.cabin) #flight.watching #panel{top:63%;bottom:16%}
   main .actions{margin-top:12px}
   main .actions button{height:42px}
 }
+@media(pointer:coarse){
+  .flying header{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  .flying nav button{min-width:44px;height:44px}
+  #pilot[aria-pressed=true]:after{display:none}
+  #stamp{top:48px}
+  #panel:not([hidden]):has(#keys:not([hidden])){
+    top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(96vw,540px);gap:5px
+  }
+  #keys{order:1;width:100%;gap:clamp(4px,1.3vw,12px);touch-action:none}
+  #keys button{flex:none;width:clamp(44px,14vw,68px);height:56px;flex-direction:column;font-size:14px}
+  #keys button[data-key=Space]{width:min(60vw,240px)}
+  #keys button[data-dir]:before{content:attr(data-dir);font:20px/1 Arial}
+  #keys button[data-key^=Arrow]:before{font:11px/1.5 var(--mono)}
+  #keys button:active{background:var(--green);color:#091d18}
+  @media(max-height:550px){
+    #keys button{height:48px}
+    #keys{align-self:center;width:min(90vw,900px);max-width:calc(100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)))}
+    #keys .right-thumb{margin-left:auto}
+    #flight:has(#panel:not([hidden]) #keys:not([hidden])) #subtitle{bottom:calc(118px + env(safe-area-inset-bottom))}
+  }
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
